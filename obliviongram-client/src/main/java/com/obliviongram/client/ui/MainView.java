@@ -119,12 +119,53 @@ public final class MainView {
         session.eventBus().unsubscribe(eventListener);
     }
 
+    // ==================== PROGRAMMATIC NAVIGATION HELPERS ====================
+
+    public void openChatById(UUID chatId) {
+        allChats.stream().filter(c -> c.getChatId().equals(chatId)).findFirst().ifPresent(chat -> {
+            chatListView.getSelectionModel().select(chat);
+            openChat(chat);
+        });
+    }
+
+    public void setInspectorVisible(boolean open) {
+        if (this.inspectorOpen != open) {
+            toggleInspector();
+        } else if (open) {
+            refreshInspector();
+        }
+    }
+
+    public void setSearchQuery(String query) {
+        globalSearchField.setText(query);
+        runGlobalSearch(query);
+    }
+
+    public void openContactsTab() {
+        selectTab(FilterTab.CONTACTS);
+    }
+
+    public void openAllTab() {
+        selectTab(FilterTab.ALL);
+    }
+
+    public void showReplyPreviewForLastMessage() {
+        if (!messages.isEmpty()) {
+            startReply(messages.get(messages.size() - 1));
+        }
+    }
+
+    public void clearComposerReply() {
+        clearReplyOrEdit();
+    }
+
     // ==================== LEFT SIDEBAR ====================
 
     private Node buildSidebar() {
         VBox sidebar = new VBox();
         sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(330);
+        sidebar.setPrefWidth(352);
+        sidebar.setMinWidth(340);
 
         // Top user header
         User me = session.currentUser();
@@ -194,10 +235,11 @@ public final class MainView {
         VBox searchWrap = new VBox(6, globalSearchField);
         searchWrap.setPadding(new Insets(8, 10, 4, 10));
 
-        searchResultsBox = new VBox(4);
-        searchResultsBox.setPadding(new Insets(4, 10, 6, 10));
+        searchResultsBox = new VBox(5);
+        searchResultsBox.getStyleClass().add("search-results-box");
         searchResultsBox.setVisible(false);
         searchResultsBox.setManaged(false);
+        VBox.setMargin(searchResultsBox, new Insets(2, 10, 6, 10));
 
         PauseTransition searchDebounce = new PauseTransition(Duration.millis(260));
         globalSearchField.textProperty().addListener((obs, oldV, newV) -> {
@@ -206,8 +248,9 @@ public final class MainView {
         });
 
         // Filter tabs
-        HBox tabs = new HBox(4);
-        tabs.setPadding(new Insets(4, 10, 6, 10));
+        HBox tabs = new HBox(3);
+        tabs.setPadding(new Insets(4, 8, 6, 8));
+        tabs.setAlignment(Pos.CENTER_LEFT);
         for (FilterTab t : FilterTab.values()) {
             String label = switch (t) {
                 case ALL -> "All";
@@ -218,6 +261,8 @@ public final class MainView {
                 case ARCHIVED -> "Archive";
             };
             Button btn = new Button(label);
+            btn.setMnemonicParsing(false);
+            btn.setMinWidth(Region.USE_PREF_SIZE);
             btn.getStyleClass().add("filter-tab");
             btn.setOnAction(e -> selectTab(t));
             tabButtons.put(t, btn);
@@ -300,6 +345,7 @@ public final class MainView {
                     if (u.getId().equals(session.currentUser().getId())) continue;
                     any = true;
                     Button rowBtn = new Button(u.getDisplayName() + " (@" + u.getUsername() + ")");
+                    rowBtn.setMnemonicParsing(false);
                     rowBtn.getStyleClass().add("btn-ghost");
                     rowBtn.setMaxWidth(Double.MAX_VALUE);
                     rowBtn.setAlignment(Pos.CENTER_LEFT);
@@ -319,6 +365,7 @@ public final class MainView {
                     any = true;
                     String prefix = c.getType() == ChatType.CHANNEL ? "📢 " : "👥 ";
                     Button rowBtn = new Button(prefix + c.getTitle() + (c.getHandle() != null ? " (@" + c.getHandle() + ")" : "") + " — Join");
+                    rowBtn.setMnemonicParsing(false);
                     rowBtn.getStyleClass().add("btn-ghost");
                     rowBtn.setMaxWidth(Double.MAX_VALUE);
                     rowBtn.setAlignment(Pos.CENTER_LEFT);
@@ -348,8 +395,18 @@ public final class MainView {
         StackPane centerStack = new StackPane();
         centerStack.getStyleClass().add("chat-pane");
 
-        emptyState = new VBox(8);
+        emptyState = new VBox(10);
         emptyState.setAlignment(Pos.CENTER);
+        try (var is = getClass().getResourceAsStream("/images/logo.png")) {
+            if (is != null) {
+                ImageView emblem = new ImageView(new javafx.scene.image.Image(is));
+                emblem.setFitWidth(116);
+                emblem.setFitHeight(116);
+                emblem.setPreserveRatio(true);
+                emptyState.getChildren().add(emblem);
+            }
+        } catch (Exception ignored) {
+        }
         Label welcome = new Label("Welcome to Obliviongram");
         welcome.getStyleClass().add("brand-title");
         Label hint = new Label("Select a chat or click + to start a conversation, group, or channel.");
@@ -433,6 +490,8 @@ public final class MainView {
 
         // Composer bar
         MenuButton attachMenu = new MenuButton("📎");
+        attachMenu.setMnemonicParsing(false);
+        attachMenu.setMinWidth(Region.USE_PREF_SIZE);
         attachMenu.getStyleClass().add("btn-ghost");
         MenuItem attachImg = new MenuItem("Send Photo / GIF");
         attachImg.setOnAction(e -> pickAndSendMedia(true));
@@ -441,6 +500,8 @@ public final class MainView {
         attachMenu.getItems().addAll(attachImg, attachFile);
 
         voiceBtn = new Button("🎤");
+        voiceBtn.setMnemonicParsing(false);
+        voiceBtn.setMinWidth(Region.USE_PREF_SIZE);
         voiceBtn.getStyleClass().add("btn-ghost");
         voiceBtn.setTooltip(new Tooltip("Record & send voice message"));
         voiceBtn.setOnAction(e -> toggleVoiceRecording());
@@ -449,6 +510,7 @@ public final class MainView {
         composerInput.setPromptText("Write a message... (Enter to send, Shift+Enter for newline)");
         composerInput.setWrapText(true);
         composerInput.setPrefRowCount(2);
+        composerInput.setMinWidth(120);
         composerInput.setMaxHeight(90);
         HBox.setHgrow(composerInput, Priority.ALWAYS);
 
@@ -466,6 +528,8 @@ public final class MainView {
         });
 
         Button sendBtn = new Button("Send");
+        sendBtn.setMnemonicParsing(false);
+        sendBtn.setMinWidth(Region.USE_PREF_SIZE);
         sendBtn.getStyleClass().add("btn-primary");
         sendBtn.setOnAction(e -> sendCurrentMessage());
 
@@ -817,7 +881,11 @@ public final class MainView {
                     VBox info = new VBox(1, nm, un);
                     HBox.setHgrow(info, Priority.ALWAYS);
                     Label roleBadge = new Label(m.getRole().name());
-                    roleBadge.getStyleClass().add("role-badge");
+                    roleBadge.getStyleClass().add(switch (m.getRole()) {
+                        case OWNER -> "role-badge-owner";
+                        case ADMIN -> "role-badge-admin";
+                        default -> "role-badge";
+                    });
                     HBox row = new HBox(8, av, info, roleBadge);
                     row.setAlignment(Pos.CENTER_LEFT);
                     row.setOnMouseClicked(ev -> {
@@ -1201,12 +1269,23 @@ public final class MainView {
                 if ((msg.getType() == MessageType.IMAGE || msg.getType() == MessageType.GIF) && msg.getMediaId() != null) {
                     ImageView iv = new ImageView();
                     iv.setPreserveRatio(true);
-                    iv.setFitWidth(280);
-                    iv.setFitHeight(240);
+                    iv.setFitWidth(300);
+                    iv.setFitHeight(220);
                     iv.setStyle("-fx-cursor: hand;");
+                    javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(300, 200);
+                    clip.setArcWidth(18);
+                    clip.setArcHeight(18);
+                    iv.setClip(clip);
                     iv.setOnMouseClicked(e -> Dialogs.showImageLightbox(stage, session, msg.getMediaId(), msg.getMediaFileName()));
                     session.mediaCache().getImage(msg.getMediaId()).thenAccept(img -> {
-                        if (img != null) Platform.runLater(() -> iv.setImage(img));
+                        if (img != null) Platform.runLater(() -> {
+                            iv.setImage(img);
+                            double ratio = img.getWidth() / Math.max(1, img.getHeight());
+                            double w = Math.min(300, 220 * ratio);
+                            double h = w / Math.max(0.1, ratio);
+                            clip.setWidth(w);
+                            clip.setHeight(h);
+                        });
                     });
                     bubble.getChildren().add(iv);
                 } else if (msg.getMediaId() != null) {
@@ -1217,8 +1296,9 @@ public final class MainView {
                     };
                     String label = icon + ": " + (msg.getMediaFileName() != null ? msg.getMediaFileName() : "attachment")
                             + " (" + TimeFormatter.humanFileSize(msg.getMediaSize()) + ")";
-                    Button mediaBtn = new Button(msg.getType() == MessageType.VOICE ? "▶ " + label : "⬇ " + label);
-                    mediaBtn.getStyleClass().add("btn-ghost");
+                    Button mediaBtn = new Button(msg.getType() == MessageType.VOICE ? "▶  " + label : "⬇  " + label);
+                    mediaBtn.setMnemonicParsing(false);
+                    mediaBtn.getStyleClass().add("media-card");
                     mediaBtn.setOnAction(e -> handleMediaClick(msg));
                     bubble.getChildren().add(mediaBtn);
                 }
