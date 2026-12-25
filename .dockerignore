@@ -1,0 +1,19 @@
+# Exclude version control, build artifacts, secrets, and desktop-only assets from Docker build context
+.git/
+.gitignore
+.env
+.idea/
+.vscode/
+.DS_Store
+*.log
+target/
+**/target/
+storage/
+docs/
+README.md
+REPORT.md
+run-server.sh
+run-client.sh
+Makefile
+docker-compose.yml
+obliviongram-client/src/

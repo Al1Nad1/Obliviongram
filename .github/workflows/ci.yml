@@ -1,0 +1,43 @@
+name: Obliviongram CI
+
+on:
+  push:
+    branches: [ main, Develop ]
+  pull_request:
+    branches: [ main, Develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: obliviongram_test
+          POSTGRES_USER: obliviongram
+          POSTGRES_PASSWORD: obliviongram_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U obliviongram -d obliviongram_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build & Run Unit + Live PostgreSQL Integration Tests
+        run: mvn -B clean verify
+
+      - name: Build Server Docker Image
+        run: docker build -t obliviongram-server:ci .
