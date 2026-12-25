@@ -19,8 +19,10 @@ public class ChatDao {
     }
 
     public UUID getOrCreatePrivateChat(UUID userA, UUID userB) throws SQLException {
-        UUID low = userA.compareTo(userB) < 0 ? userA : userB;
-        UUID high = userA.compareTo(userB) < 0 ? userB : userA;
+        // Use canonical string comparison to match PostgreSQL's unsigned 128-bit UUID ordering.
+        boolean aFirst = userA.toString().compareTo(userB.toString()) < 0;
+        UUID low = aFirst ? userA : userB;
+        UUID high = aFirst ? userB : userA;
 
         try (Connection c = db.getConnection()) {
             c.setAutoCommit(false);
