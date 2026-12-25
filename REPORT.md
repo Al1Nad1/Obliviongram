@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Obliviongram Technical Report Banner" width="100%"/>
+<img src="docs/assets/banner.png" alt="Obliviongram Technical Report Banner" width="100%"/>
 
 # Technical Architecture & Implementation Report
 
