@@ -1,17 +1,28 @@
-/* Obliviongram Dark Theme (Telegram Night Palette) */
+/* Obliviongram Dark Theme — Cosmic Void Night Palette (Faceless Void Arcana Style 2) */
 .root {
-    -ob-bg-root: #0E1621;
-    -ob-bg-sidebar: #17212B;
-    -ob-bg-surface: #17212B;
-    -ob-bg-chat: #0E1621;
-    -ob-bg-input: #242F3D;
-    -ob-bg-hover: #202B36;
-    -ob-bg-selected: #2B5278;
-    -ob-border: #101921;
-    -ob-accent: #5288C1;
-    -ob-accent-hover: #64A0DF;
-    -ob-text-primary: #F5F5F5;
-    -ob-text-muted: #7F91A4;
-    -ob-bubble-in: #182533;
-    -ob-bubble-out: #2B5278;
+    -ob-bg-root: #090C14;
+    -ob-auth-gradient: linear-gradient(to bottom right, #090C14, #14122B, #1D1638);
+    -ob-bg-sidebar: #101522;
+    -ob-bg-surface: #141B2B;
+    -ob-bg-chat: linear-gradient(to bottom, #0B0F1A, #0E1222);
+    -ob-bg-input: #1B2438;
+    -ob-bg-hover: #1D263B;
+    -ob-bg-selected: linear-gradient(to right, #4C3596, #32559C);
+    -ob-selected-text: #FFFFFF;
+    -ob-border: #1E2840;
+    -ob-border-accent: rgba(168, 85, 247, 0.35);
+    -ob-accent: #A78BFA;
+    -ob-accent-hover: #C4B5FD;
+    -ob-accent-gradient: linear-gradient(to right, #7C3AED, #3B82F6);
+    -ob-accent-glow: rgba(124, 58, 237, 0.35);
+    -ob-story-ring: linear-gradient(to right, #C084FC, #38BDF8);
+    -ob-role-bg: rgba(167, 139, 250, 0.16);
+    -ob-text-primary: #F1F5F9;
+    -ob-text-muted: #8B9BB8;
+    -ob-bubble-in: #161F33;
+    -ob-bubble-border: rgba(148, 163, 184, 0.12);
+    -ob-bubble-out: linear-gradient(to bottom right, #5B3CC4, #3B5FCC);
+    -ob-bubble-out-text: #FFFFFF;
+    -ob-bubble-out-meta: rgba(226, 232, 240, 0.82);
+    -ob-scrollbar: rgba(148, 163, 184, 0.25);
 }
