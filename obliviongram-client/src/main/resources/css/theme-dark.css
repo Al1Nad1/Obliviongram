@@ -1,0 +1,17 @@
+/* Obliviongram Dark Theme (Telegram Night Palette) */
+.root {
+    -ob-bg-root: #0E1621;
+    -ob-bg-sidebar: #17212B;
+    -ob-bg-surface: #17212B;
+    -ob-bg-chat: #0E1621;
+    -ob-bg-input: #242F3D;
+    -ob-bg-hover: #202B36;
+    -ob-bg-selected: #2B5278;
+    -ob-border: #101921;
+    -ob-accent: #5288C1;
+    -ob-accent-hover: #64A0DF;
+    -ob-text-primary: #F5F5F5;
+    -ob-text-muted: #7F91A4;
+    -ob-bubble-in: #182533;
+    -ob-bubble-out: #2B5278;
+}
