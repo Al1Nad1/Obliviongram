@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Obliviongram Banner" width="100%"/>
+<img src="docs/assets/banner.png" alt="Obliviongram Banner" width="100%"/>
 
 <br/><br/>
 
@@ -351,7 +351,7 @@ Every push and pull request runs automated **GitHub Actions CI** ([ci.yml](.gith
 - Added hardened multi-stage `Dockerfile` (Maven builder + non-root Alpine JRE 21 runtime + TCP `HEALTHCHECK`).
 - Upgraded `docker-compose.yml` with `postgres:16-alpine`, `obliviongram-server`, named volumes, isolated bridge network, and optional `--profile tools` Adminer DB browser.
 - Added `Makefile` developer shortcuts and `.github/workflows/ci.yml` CI pipeline.
-- Added vector hero banner (`docs/assets/banner.svg`) and expanded `README.md` & `REPORT.md` with full Mermaid architecture, OOP, ER, sequence, deployment, and Git diagrams.
+- Added custom enhanced Faceless Void Arcana (Style 2) emblem (`docs/assets/logo.png`) & Retina hero banner (`docs/assets/banner.png`), and expanded `README.md` & `REPORT.md` with full Mermaid architecture, OOP, ER, sequence, deployment, and Git diagrams.
 
 ### `v1.0.0` — Initial Independent Release
 - Complete greenfield rebuild as a 3-module Maven project (`shared`, `server`, `client`).
