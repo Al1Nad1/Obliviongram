@@ -1,0 +1,17 @@
+/* Obliviongram Light Theme (Telegram Day Palette) */
+.root {
+    -ob-bg-root: #E6EBEE;
+    -ob-bg-sidebar: #FFFFFF;
+    -ob-bg-surface: #FFFFFF;
+    -ob-bg-chat: #DFE7EE;
+    -ob-bg-input: #F1F4F7;
+    -ob-bg-hover: #F2F5F8;
+    -ob-bg-selected: #419FD9;
+    -ob-border: #E2E6EA;
+    -ob-accent: #3390EC;
+    -ob-accent-hover: #237CD6;
+    -ob-text-primary: #1C2733;
+    -ob-text-muted: #707579;
+    -ob-bubble-in: #FFFFFF;
+    -ob-bubble-out: #EEFFDE;
+}

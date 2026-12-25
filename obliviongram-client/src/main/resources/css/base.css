@@ -1,0 +1,253 @@
+/* Obliviongram Base Layout & Component Styles */
+
+.root {
+    -fx-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -fx-font-size: 13px;
+}
+
+/* Auth Screen */
+.auth-bg {
+    -fx-background-color: -ob-bg-root;
+}
+.auth-card {
+    -fx-background-color: -ob-bg-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: -ob-border;
+    -fx-border-radius: 16;
+    -fx-padding: 32;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 24, 0, 0, 8);
+}
+.brand-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ob-accent;
+}
+.brand-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: -ob-text-muted;
+}
+
+/* Main 3-Pane Shell */
+.sidebar {
+    -fx-background-color: -ob-bg-sidebar;
+    -fx-border-color: transparent -ob-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+.chat-pane {
+    -fx-background-color: -ob-bg-chat;
+}
+.chat-header, .sidebar-header, .inspector-header {
+    -fx-background-color: -ob-bg-surface;
+    -fx-border-color: transparent transparent -ob-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 14;
+}
+.inspector-pane {
+    -fx-background-color: -ob-bg-sidebar;
+    -fx-border-color: transparent transparent transparent -ob-border;
+    -fx-border-width: 0 0 0 1;
+}
+.composer-bar {
+    -fx-background-color: -ob-bg-surface;
+    -fx-border-color: -ob-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 10 14;
+}
+
+/* Inputs & Buttons */
+.text-field, .password-field, .text-area {
+    -fx-background-color: -ob-bg-input;
+    -fx-text-fill: -ob-text-primary;
+    -fx-prompt-text-fill: -ob-text-muted;
+    -fx-background-radius: 10;
+    -fx-border-color: -ob-border;
+    -fx-border-radius: 10;
+    -fx-padding: 8 12;
+}
+.text-area .content {
+    -fx-background-color: -ob-bg-input;
+}
+.text-field:focused, .password-field:focused, .text-area:focused {
+    -fx-border-color: -ob-accent;
+}
+
+.btn-primary {
+    -fx-background-color: -ob-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 9 18;
+    -fx-cursor: hand;
+}
+.btn-primary:hover {
+    -fx-background-color: -ob-accent-hover;
+}
+
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-text-fill: -ob-text-primary;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10;
+    -fx-cursor: hand;
+}
+.btn-ghost:hover {
+    -fx-background-color: -ob-bg-hover;
+}
+
+.btn-danger {
+    -fx-background-color: #E53935;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+}
+
+/* Filter Pills */
+.filter-tab {
+    -fx-background-color: transparent;
+    -fx-text-fill: -ob-text-muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14;
+    -fx-padding: 4 10;
+    -fx-cursor: hand;
+}
+.filter-tab:hover {
+    -fx-background-color: -ob-bg-hover;
+}
+.filter-tab-active {
+    -fx-background-color: -ob-accent;
+    -fx-text-fill: white;
+}
+
+/* Lists */
+.list-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 4 8;
+}
+.chat-list-view .list-cell:hover {
+    -fx-background-color: -ob-bg-hover;
+    -fx-background-radius: 10;
+}
+.chat-list-view .list-cell:selected {
+    -fx-background-color: -ob-bg-selected;
+    -fx-background-radius: 10;
+}
+
+/* Badges & Text */
+.title-label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ob-text-primary;
+}
+.subtitle-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -ob-text-muted;
+}
+.online-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -ob-accent;
+    -fx-font-weight: bold;
+}
+.unread-badge {
+    -fx-background-color: -ob-accent;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 12;
+    -fx-padding: 2 7;
+}
+.role-badge {
+    -fx-background-color: -ob-bg-hover;
+    -fx-text-fill: -ob-accent;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 2 6;
+}
+.error-label {
+    -fx-text-fill: #EF5350;
+    -fx-font-size: 12px;
+}
+
+/* Message Bubbles */
+.bubble-in {
+    -fx-background-color: -ob-bubble-in;
+    -fx-background-radius: 14 14 14 4;
+    -fx-padding: 8 12;
+}
+.bubble-out {
+    -fx-background-color: -ob-bubble-out;
+    -fx-background-radius: 14 14 4 14;
+    -fx-padding: 8 12;
+}
+.bubble-text {
+    -fx-text-fill: -ob-text-primary;
+    -fx-font-size: 13.5px;
+}
+.bubble-meta {
+    -fx-text-fill: -ob-text-muted;
+    -fx-font-size: 10.5px;
+}
+.bubble-sender {
+    -fx-text-fill: -ob-accent;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.reply-quote {
+    -fx-background-color: rgba(128, 128, 128, 0.16);
+    -fx-border-color: transparent transparent transparent -ob-accent;
+    -fx-border-width: 0 0 0 3;
+    -fx-background-radius: 4;
+    -fx-padding: 4 8;
+}
+.reaction-pill {
+    -fx-background-color: rgba(128, 128, 128, 0.22);
+    -fx-background-radius: 12;
+    -fx-padding: 2 7;
+    -fx-font-size: 11px;
+    -fx-text-fill: -ob-text-primary;
+    -fx-cursor: hand;
+}
+
+/* Stories Strip */
+.stories-bar {
+    -fx-background-color: -ob-bg-sidebar;
+    -fx-border-color: transparent transparent -ob-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 6 10;
+}
+.story-chip {
+    -fx-background-color: -ob-bg-surface;
+    -fx-border-color: -ob-accent;
+    -fx-border-width: 2;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 4 10;
+    -fx-text-fill: -ob-text-primary;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+.story-chip:hover {
+    -fx-background-color: -ob-bg-hover;
+}
+
+/* Banner */
+.reply-banner {
+    -fx-background-color: -ob-bg-surface;
+    -fx-border-color: -ob-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 6 14;
+}
+.readonly-banner {
+    -fx-background-color: -ob-bg-surface;
+    -fx-border-color: -ob-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 14;
+    -fx-alignment: center;
+}
