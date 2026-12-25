@@ -1,65 +1,63 @@
-# Obliviongram — Technical Design & Implementation Report
+<div align="center">
 
-This document explains **how Obliviongram is structured, designed, and implemented** from the ground up, fulfilling the technical report requirements of the SBU Advanced Programming Final Project specification.
+<img src="docs/assets/banner.svg" alt="Obliviongram Technical Report Banner" width="100%"/>
+
+# Technical Architecture & Implementation Report
+
+*Complete engineering breakdown of **Obliviongram**: multi-module structure, OOP class hierarchy, Design Patterns, PostgreSQL schema, multithreaded TCP NDJSON protocol, Docker deployment topology, Conceptual E2EE design, and automated verification.*
+
+[← Back to README](./README.md)
+
+</div>
+
+---
+
+## Table of Contents
+
+1. [Objectives & Architectural Motivation](#1-objectives--architectural-motivation)
+2. [Multi-Module Structure & Package Map](#2-multi-module-structure--package-map)
+3. [Object-Oriented Design & UML Class Diagram](#3-object-oriented-design--uml-class-diagram)
+4. [Design Patterns Applied](#4-design-patterns-applied)
+5. [Database Design & PostgreSQL ER Diagram](#5-database-design--postgresql-er-diagram)
+6. [Networking, Multithreading & Real-Time Sequence](#6-networking-multithreading--real-time-sequence)
+7. [Conceptual End-to-End Encryption (E2EE) Design](#7-conceptual-end-to-end-encryption-e2ee-design)
+8. [Dockerized Deployment Topology](#8-dockerized-deployment-topology)
+9. [Git Branching Workflow](#9-git-branching-workflow)
+10. [Engineering Challenges & Solutions](#10-engineering-challenges--solutions)
+11. [Evaluation Rubric & Test Verification](#11-evaluation-rubric--test-verification)
 
 ---
 
 ## 1. Objectives & Architectural Motivation
 
-Obliviongram was built independently from scratch to deliver a clean, maintainable, bug-free Telegram-inspired desktop messaging system with five core engineering goals:
+Obliviongram was architected from scratch as a clean, standalone messaging platform to satisfy every mandatory and bonus requirement of the **SBU Advanced Programming Final Project** while eliminating the classic failure modes of student client/server builds:
 
-1. **Single Source of Truth (`obliviongram-shared`):** Eliminate client/server protocol drift by compiling both the TCP server and the JavaFX desktop client against the exact same `RequestType`, `EventType`, `Packet`, and domain model classes.
-2. **True Object-Oriented Design:** Model conversations with an abstract `Chat` hierarchy (`PrivateChat`, `GroupChat`, `Channel`) so authorization and behavior are enforced polymorphically rather than via brittle conditionals.
-3. **Normalized Relational Persistence:** Store all accounts, chats, memberships, messages, read receipts, reactions, contacts, stories, and media metadata in **PostgreSQL** via parameterized JDBC (`PreparedStatement`) and a **HikariCP** connection pool.
-4. **Thread-Safe Real-Time Concurrency:** Support multiple concurrent TCP clients with synchronized outbound socket writes, targeted member-only event broadcasting, and JavaFX UI updates marshaled cleanly via `Platform.runLater`.
-5. **Security by Default:** Enforce RegEx password complexity, hash passwords with **BCrypt**, externalize all DB credentials via `.env` / environment variables, and guard every protected protocol action behind authenticated sessions.
+- **Compile-Time Protocol Safety:** Placing `RequestType`, `EventType`, `Packet`, `ProtocolCodec`, and domain entities in `obliviongram-shared` makes client/server command or field mismatches impossible.
+- **Polymorphic Domain Modeling:** Modeling conversations through an abstract `Chat` hierarchy (`PrivateChat`, `GroupChat`, `Channel`) ensures posting and moderation rules live inside the domain model.
+- **Production-Grade Persistence:** Replacing ad-hoc connections and hardcoded passwords with a `HikariCP` pool, `.env` configuration, and 10 normalized PostgreSQL tables with foreign keys, `CHECK` constraints, and indexes.
+- **Thread-Safe Real-Time Concurrency:** Synchronized outbound socket writers per `ClientSession`, member-scoped broadcasts via `SessionRegistry`, and JavaFX UI thread marshaling through `ClientEventBus`.
+- **Reproducible Deployment:** Packaging the backend and database into a hardened multi-stage `Dockerfile` and `docker-compose.yml` with healthchecks and automated GitHub Actions CI.
 
 ---
 
-## 2. Project Structure & Module Breakdown
+## 2. Multi-Module Structure & Package Map
 
-```text
-Obliviongram/
-├── pom.xml                                  # Parent Maven POM (Java 21, centralized dependency versions)
-├── obliviongram-shared/                     # Shared domain models, wire protocol, and validators
-│   └── com.obliviongram.shared
-│       ├── model/                           # User, Chat (abstract), PrivateChat, GroupChat, Channel,
-│       │                                    # Message, ChatMember, ChatSummary, Contact, Story, Enums
-│       ├── protocol/                        # Packet, RequestType, EventType, ProtocolCodec (Gson)
-│       └── util/                            # PasswordValidator (RegEx), UsernameValidator (RegEx)
-│
-├── obliviongram-server/                     # Multithreaded TCP Server + PostgreSQL persistence
-│   └── com.obliviongram.server
-│       ├── ServerMain.java                  # Standalone server entrypoint with shutdown hook
-│       ├── ServerContext.java               # Dependency wiring & lifecycle container
-│       ├── config/                          # ServerConfig (.env loader), DatabaseManager (HikariCP Singleton)
-│       ├── factory/                         # ChatFactory, MessageFactory (Factory Method)
-│       ├── dao/                             # UserDao, ChatDao, MessageDao, ContactDao, StoryDao, MediaDao
-│       ├── service/                         # AuthService, ChatService, MessageService, MediaService,
-│       │                                    # ContactService, StoryService, ServiceException
-│       ├── net/                             # SocketServer, ClientSession, SessionRegistry
-│       └── handler/                         # CommandHandler (Strategy), CommandDispatcher (Command Pattern)
-│   └── resources/db/schema.sql              # Normalized PostgreSQL DDL applied idempotently on startup
-│
-└── obliviongram-client/                     # JavaFX 21 Desktop Application
-    └── com.obliviongram.client
-        ├── ObliviongramApp.java             # JavaFX Application lifecycle
-        ├── ObliviongramLauncher.java        # Non-JPMS launcher wrapper
-        ├── net/                             # SocketClient, ClientEventBus (Observer), ObliviongramApi
-        ├── state/                           # AppSession, MediaCache (memory + disk)
-        └── ui/                              # AuthView, MainView, Dialogs, AvatarHelper, TimeFormatter, VoiceRecorder
-    └── resources/css/                       # base.css, theme-dark.css, theme-light.css
-```
+| Module | Artifact | Core Responsibilities |
+| :--- | :--- | :--- |
+| **`obliviongram-shared`** | `com.obliviongram:obliviongram-shared` | Shared domain models (`User`, `Chat`, `PrivateChat`, `GroupChat`, `Channel`, `Message`, `ChatMember`, `ChatSummary`, `Contact`, `Story`), NDJSON `Packet` & `ProtocolCodec`, and RegEx `PasswordValidator` / `UsernameValidator`. |
+| **`obliviongram-server`** | `com.obliviongram:obliviongram-server` | `ServerMain`, `ServerContext`, `ServerConfig`, `DatabaseManager` (HikariCP + auto-schema), `ChatFactory` / `MessageFactory`, 6 JDBC DAOs, 6 business services, multithreaded `SocketServer`, `ClientSession`, `SessionRegistry`, and `CommandDispatcher`. |
+| **`obliviongram-client`** | `com.obliviongram:obliviongram-client` | JavaFX 21 desktop UI (`AuthView`, `MainView`, `Dialogs`, `AvatarHelper`, `TimeFormatter`, `VoiceRecorder`), async `SocketClient`, `ClientEventBus`, `ObliviongramApi`, `AppSession`, `MediaCache`, and Dark/Light CSS stylesheets. |
 
 ---
 
 ## 3. Object-Oriented Design & UML Class Diagram
 
-All four OOP pillars are applied deliberately:
-- **Abstraction:** `Chat` is an `abstract class` declaring `getChatType()`, `canUserPost(UUID, MemberRole)`, and `canManageMembers(MemberRole)`.
-- **Inheritance:** `PrivateChat`, `GroupChat`, and `Channel` extend `Chat`, inheriting shared metadata (`id`, `title`, `handle`, `description`, `avatarMediaId`, `createdAt`, `messageHistory`).
-- **Polymorphism:** `MessageService.sendMessage(...)` and `ChatService.addMember(...)` load a base `Chat` reference and invoke `chat.canUserPost(...)` / `chat.canManageMembers(...)`, allowing each subclass to enforce its own rules dynamically (for example, `Channel` rejects `SUBSCRIBER` posts while `GroupChat` permits `MEMBER` posts).
-- **Encapsulation:** Private/protected fields with controlled getters/setters, unmodifiable collection views (`Collections.unmodifiableList`), password hashes isolated inside `UserDao.UserAuthRecord` (never serialized to `User`), and proper `equals()`, `hashCode()`, and `toString()` overrides on every entity (`User`, `Chat`, `Message`, `ChatMember`, `ChatSummary`, `Contact`, `Story`).
+All four pillars of Object-Oriented Programming are concretely applied:
+
+- **Abstraction:** `Chat` is an `abstract class` defining the contract `getChatType()`, `canUserPost(UUID, MemberRole)`, and `canManageMembers(MemberRole)`.
+- **Inheritance:** `PrivateChat`, `GroupChat`, and `Channel` inherit core attributes (`id`, `title`, `handle`, `description`, `avatarMediaId`, `createdAt`, `messageHistory`) and entity identity (`equals`, `hashCode`, `toString`).
+- **Polymorphism:** `MessageService.sendMessage(...)` and `ChatService.addMember(...)` operate on a base `Chat` reference and delegate permission checks polymorphically (`Channel` denies `SUBSCRIBER`, `GroupChat` allows `MEMBER`, `PrivateChat` allows only the two participants).
+- **Encapsulation:** Private/protected fields with defensive copies (`Collections.unmodifiableList`, `Collections.unmodifiableMap`), password hashes isolated inside `UserDao.UserAuthRecord` (never placed on `User`), and overridden `equals()`, `hashCode()`, and `toString()` across all domain classes.
 
 ```mermaid
 classDiagram
@@ -147,28 +145,27 @@ classDiagram
 
 ---
 
-## 4. Design Patterns Implemented
+## 4. Design Patterns Applied
 
-| Pattern | Location | Purpose in Obliviongram |
-| :--- | :--- | :--- |
-| **Singleton** | `DatabaseManager` | Manages a single thread-safe `HikariDataSource` pool and runs `schema.sql` initialization once per server instance. |
-| **DAO / Repository** | `UserDao`, `ChatDao`, `MessageDao`, `ContactDao`, `StoryDao`, `MediaDao` | Isolates all SQL and JDBC logic behind clean Java interfaces so domain models remain persistence-agnostic. |
-| **Factory Method** | `ChatFactory`, `MessageFactory` | Instantiates concrete `PrivateChat`, `GroupChat`, `Channel`, and typed `Message` objects (text, media, forwarded) cleanly. |
-| **Command / Strategy** | `CommandHandler`, `CommandDispatcher` | Maps every `RequestType` enum to an isolated handler method in an `EnumMap`, replacing monolithic switch blocks and centralizing auth & error handling. |
-| **Observer** | `ClientEventBus`, `MainView` | Decouples the background TCP socket reader thread from JavaFX UI components, automatically marshaling push events onto the FX Application Thread. |
-| **Facade** | `ObliviongramApi` | Hides raw JSON/NDJSON packet construction and correlation behind strongly-typed `CompletableFuture<T>` methods for the UI layer. |
+| # | Pattern | Classes | Architectural Role |
+| :-: | :--- | :--- | :--- |
+| 1 | **Singleton** | `DatabaseManager` | Owns the single `HikariDataSource` pool and runs idempotent `schema.sql` initialization once. |
+| 2 | **DAO / Repository** | `UserDao`, `ChatDao`, `MessageDao`, `ContactDao`, `StoryDao`, `MediaDao` | Encapsulates 100% of parameterized JDBC queries behind clean Java methods. |
+| 3 | **Factory Method** | `ChatFactory`, `MessageFactory` | Centralizes instantiation of `PrivateChat`, `GroupChat`, `Channel`, and text/media/forwarded `Message` variants. |
+| 4 | **Command / Strategy** | `CommandHandler`, `CommandDispatcher` | Maps every `RequestType` in an `EnumMap` to an isolated handler with centralized session authentication and error translation. |
+| 5 | **Observer** | `ClientEventBus`, `MainView` | Decouples socket I/O threads from JavaFX UI updates, dispatching events safely on the FX Application Thread. |
+| 6 | **Facade** | `ObliviongramApi` | Exposes strongly-typed `CompletableFuture<T>` methods to UI controllers while hiding NDJSON packet correlation. |
 
 ---
 
-## 5. Database Design (PostgreSQL ER Diagram)
+## 5. Database Design & PostgreSQL ER Diagram
 
-The schema (`obliviongram-server/src/main/resources/db/schema.sql`) uses 10 normalized tables with `UUID` primary keys, `ON DELETE CASCADE` referential integrity, `CHECK` constraints, and targeted indexes:
+Defined in [`obliviongram-server/src/main/resources/db/schema.sql`](./obliviongram-server/src/main/resources/db/schema.sql), the schema enforces relational integrity across 10 normalized tables:
 
-- **`private_chat_pairs`** stores `(user_low_id, user_high_id)` with `CHECK (user_low_id < user_high_id)` so two users can never accidentally create duplicate 1-on-1 conversations.
-- **`chat_members`** unifies memberships across private chats, groups, and channels with role-based access (`OWNER`, `ADMIN`, `MODERATOR`, `MEMBER`, `SUBSCRIBER`) and per-user preferences (`pinned`, `muted`, `archived`).
-- **`messages` + `message_receipts` + `message_reactions`** track text & media payloads, reply threading (`reply_to_id`), forwarding (`forwarded_from_id`), soft deletion, edit timestamps, per-recipient read receipts, and emoji reactions.
-- **`media_files`** stores file metadata while raw bytes live safely in `storage/media/`.
-- **`contacts`** and **`stories`** (with `expires_at` 24-hour TTL filtering) power social features.
+- **`private_chat_pairs`**: Enforces `PRIMARY KEY (user_low_id, user_high_id)` and `CHECK (user_low_id < user_high_id)` so two users can never create duplicate private chats.
+- **`chat_members`**: Stores role-based permissions (`OWNER`, `ADMIN`, `MODERATOR`, `MEMBER`, `SUBSCRIBER`) and per-user state (`pinned`, `muted`, `archived`).
+- **`messages`, `message_receipts`, `message_reactions`**: Support text + multimedia payloads, replies (`reply_to_id`), forwarding (`forwarded_from_id`), soft deletion, per-recipient read tracking, and emoji reactions.
+- **`media_files`, `contacts`, `stories`**: Support 15 MB binary attachments on disk, explicit contact aliases, and auto-expiring 24-hour stories.
 
 ```mermaid
 erDiagram
@@ -287,14 +284,12 @@ erDiagram
 
 ---
 
-## 6. Networking, Multithreading & Real-Time Sync (Sequence Diagram)
+## 6. Networking, Multithreading & Real-Time Sequence
 
-Every TCP connection exchanges **newline-delimited JSON (NDJSON)** envelopes (`Packet`):
-- **Requests (`kind = "REQ"`)** carry a unique `requestId` UUID, a `RequestType action`, and a JSON `payload`.
-- **Responses (`kind = "RES"`)** echo the same `requestId`, `ok: true/false`, and `payload` or `errorCode`/`errorMessage`.
-- **Push Events (`kind = "EVENT"`)** carry an `EventType event` and `payload` pushed asynchronously to online members.
-
-On the server, `SocketServer` delegates accepted sockets to an `ExecutorService` thread pool. Each `ClientSession` synchronizes outbound writes on a dedicated `writeLock` so concurrent response writes and push broadcasts from other threads can never corrupt JSON frames.
+All client-server traffic flows over persistent TCP connections using **newline-delimited JSON (NDJSON)**:
+- **Server Concurrency:** `SocketServer` dispatches each accepted socket onto an `ExecutorService` pool. `ClientSession.send(Packet)` acquires a per-session `writeLock` so concurrent direct responses and cross-thread event pushes never interleave bytes on the TCP stream.
+- **Scoped Broadcasting:** `SessionRegistry` maps `UUID -> Set<ClientSession>` (supporting multiple open windows per user) and broadcasts events exclusively to the target chat's member IDs queried from PostgreSQL.
+- **Client Concurrency:** `SocketClient` maintains a daemon reader thread that completes `CompletableFuture<Packet>` entries by `requestId` for responses and routes `EVENT` packets to `ClientEventBus`.
 
 ```mermaid
 sequenceDiagram
@@ -304,9 +299,9 @@ sequenceDiagram
     participant Bob as Bob (JavaFX Client)
 
     Alice->>Server: REQ(id=r1, SEND_MESSAGE, chatId, text)
-    Server->>DB: Load Chat + MemberRole -> verify chat.canUserPost()
+    Server->>DB: Load Chat + MemberRole -> chat.canUserPost()
     Server->>DB: INSERT INTO messages
-    Server->>DB: Check SessionRegistry -> Bob is online -> status = DELIVERED
+    Server->>Server: SessionRegistry.isOnline(Bob) == true -> status = DELIVERED
     Server-->>Alice: RES(id=r1, ok=true, message[DELIVERED])
     Server-->>Bob: EVENT(MESSAGE_NEW, message)
     Bob->>Server: REQ(id=r2, MARK_READ, chatId)
@@ -317,37 +312,97 @@ sequenceDiagram
 
 ---
 
-## 7. Conceptual End-to-End Encryption (E2EE) Design (Bonus)
+## 7. Conceptual End-to-End Encryption (E2EE) Design
 
-To extend Obliviongram's private chats to full **End-to-End Encryption (E2EE)** (analogous to Telegram Secret Chats / Signal Protocol) without trusting the server with plaintext:
+To upgrade Obliviongram private chats into zero-knowledge **Secret Chats** (modeled after Signal Protocol / Telegram Secret Chats):
 
-1. **Identity & Pre-Key Registration (Client-Side):**
-   - Upon first login on a device, the client generates a long-term Curve25519 **Identity Key Pair** $(IK_{pub}, IK_{priv})$, a signed medium-term **Signed Pre-Key** $(SPK_{pub}, SPK_{priv})$, and a batch of one-time pre-keys $OPK_i$.
-   - Private keys never leave local encrypted device storage; only public key bundles are uploaded to a `user_key_bundles` table on the server.
-2. **Session Establishment (X3DH Key Agreement):**
-   - When Alice initiates a Secret Chat with Bob, she fetches Bob's public key bundle from the server, generates an ephemeral key pair $EK_A$, and computes the shared master secret $SK$ via Extended Triple Diffie-Hellman (X3DH).
-3. **Per-Message Forward Secrecy (Double Ratchet):**
-   - Each message derives a fresh symmetric **AES-256-GCM** message key $MK_n$ via HKDF ratcheting, encrypting the plaintext + media keys along with an authentication tag and sequence number.
-   - The server receives only `{chatId, ciphertextBase64, nonce, ratchetPublicKey}` in `messages.content`, storing and routing opaque bytes it cannot decrypt.
-4. **Verification & Trade-offs:**
-   - Both users compare a visual safety fingerprint (SHA-256 hash of $IK_{A,pub} \parallel IK_{B,pub}$) to prevent MITM attacks.
-   - Because the server cannot read ciphertext, server-side `SEARCH_MESSAGES` is disabled for E2EE chats in favor of local client-side search over decrypted cache.
+```mermaid
+sequenceDiagram
+    participant Alice as Alice Device
+    participant Server as Untrusted Relay Server
+    participant Bob as Bob Device
+
+    Bob->>Server: Publish Public Key Bundle (IK_B, SPK_B, OPK_B)
+    Alice->>Server: Fetch Bob's Public Key Bundle
+    Alice->>Alice: X3DH Key Agreement -> Master Secret SK + Double Ratchet Root Key
+    Alice->>Alice: Encrypt plaintext with AES-256-GCM(MK_1) -> Ciphertext C1
+    Alice->>Server: SEND_MESSAGE(ciphertext=C1, ratchetPub=EK_A, nonce)
+    Server->>Bob: EVENT(MESSAGE_NEW, ciphertext=C1, ratchetPub=EK_A, nonce)
+    Bob->>Bob: X3DH + Ratchet Step -> Derive MK_1 -> Decrypt C1
+```
+
+1. **Device Key Generation:** Each client generates a Curve25519 Identity Key ($IK$), Signed Pre-Key ($SPK$), and One-Time Pre-Keys ($OPK_i$). Private keys remain encrypted locally; only public bundles are uploaded to `user_key_bundles`.
+2. **X3DH Session Setup:** Alice combines her identity key and an ephemeral key $EK_A$ with Bob's bundle to derive a shared master secret $SK$ without Bob needing to be online.
+3. **Double Ratchet Forward Secrecy:** Every message derives a fresh **AES-256-GCM** message key $MK_n$ via HKDF ratcheting, guaranteeing both forward secrecy (compromising $MK_n$ does not expose earlier messages) and post-compromise security.
+4. **MITM Verification:** Both participants verify a visual safety fingerprint computed from $\text{SHA-256}(IK_{A,pub} \parallel IK_{B,pub})$.
+5. **Architectural Trade-off:** Because the server stores only opaque ciphertext, server-side SQL full-text search is disabled for E2EE chats and replaced by client-side search over the local decrypted store.
 
 ---
 
-## 8. Key Challenges Faced & How They Were Solved
+## 8. Dockerized Deployment Topology
 
-1. **Preventing Client/Server Protocol Mismatches:** Solved by introducing `obliviongram-shared` as a compiled Maven dependency of both `server` and `client` with enum-backed `RequestType`/`EventType` and a single `ProtocolCodec`.
-2. **Thread Safety on Shared Socket Streams:** Solved by guarding `BufferedWriter` inside `ClientSession.send(...)` with a dedicated `writeLock` and storing active sessions in a `ConcurrentHashMap<UUID, Set<ClientSession>>` supporting multiple concurrent windows per user.
-3. **JavaFX UI Threading:** Solved via `ClientEventBus` automatically wrapping listener notifications in `Platform.runLater(...)` while staying testable in headless JUnit environments.
-4. **Media Transfer & Caching:** Solved by storing raw media files safely on disk (`storage/media/`) with PostgreSQL metadata (`media_files`) and an async `MediaCache` on the client that caches downloaded images/avatars in memory and temp disk.
-5. **Private Chat Deduplication:** Solved at the database constraint level with `private_chat_pairs(user_low_id, user_high_id)` enforcing `user_low_id < user_high_id` inside a transaction.
+```mermaid
+flowchart TD
+    subgraph Build["Multi-Stage Dockerfile"]
+        S1["Stage 1: maven:3.9.9-eclipse-temurin-21-alpine<br/>Cached dependency:go-offline + package shared & server"]
+        S2["Stage 2: eclipse-temurin:21-jre-alpine<br/>Non-root user 'obliviongram'<br/>Separated /app/libs & /app/obliviongram-server.jar<br/>TCP HEALTHCHECK :9090"]
+        S1 -->|COPY artifacts| S2
+    end
+
+    subgraph Compose["docker-compose.yml (obliviongram-net)"]
+        PG["postgres:16-alpine<br/>Healthcheck: pg_isready<br/>Auto-init: schema.sql"]
+        SRV["obliviongram-server:1.0.0<br/>depends_on: postgres (service_healthy)<br/>Port 9090"]
+        ADM["adminer:4 (profile: tools)<br/>Port 8080"]
+        V1[("obliviongram_pgdata")]
+        V2[("obliviongram_media")]
+
+        S2 --> SRV
+        SRV --> PG
+        PG --- V1
+        SRV --- V2
+        ADM -.-> PG
+    end
+```
 
 ---
 
-## 9. Testing & Verification Strategy
+## 9. Git Branching Workflow
 
-Obliviongram includes automated JUnit 5 suites across all three modules executed via `mvn clean verify`:
-- **`SharedModelsAndProtocolTest`** (`obliviongram-shared`): Verifies OOP polymorphism (`PrivateChat`, `GroupChat`, `Channel` permissions), `equals`/`hashCode`/`toString`, RegEx password/username validation, and NDJSON `Packet` round-trip serialization.
-- **`ObliviongramServerIntegrationTest`** (`obliviongram-server`): Boots a real `ServerContext` against a live PostgreSQL 16 test database (`obliviongram_test`) and connects two concurrent TCP clients (`Alice` and `Bob`), verifying: auth guard, weak password rejection, BCrypt auth, PV deduplication, real-time `MESSAGE_NEW` push, `DELIVERED` → `READ` receipts, binary PNG upload/download byte-for-byte, edit, reactions, group creation, forwarding, public channel search, subscriber `FORBIDDEN` enforcement, admin promotion & posting, contacts, and 24-hour stories.
-- **`ClientEventBusAndFormattingTest`** (`obliviongram-client`): Verifies Observer event subscription/unsubscription and privacy-aware presence formatting.
+Obliviongram strictly follows the branching discipline required by the SBU project specification: every feature is developed on a dedicated branch, merged with `--no-ff` into `Develop`, preserved permanently (never deleted), and integrated into `main`:
+
+```mermaid
+flowchart LR
+    M0["main: initial scaffold"] --> D0["Develop"]
+    D0 --> F1["feature/shared-models"] --> D1["Develop (merge)"]
+    D1 --> F2["feature/server-database"] --> D2["Develop (merge)"]
+    D2 --> F3["feature/javafx-client"] --> D3["Develop (merge)"]
+    D3 --> F4["docs/readme-and-report"] --> D4["Develop (merge)"]
+    D4 --> M1["main: v1.0.0"]
+    D4 --> F5["feature/dockerize"] --> D5["Develop (merge)"]
+    D5 --> F6["docs/visual-showcase-md"] --> D6["Develop (merge)"]
+    D6 --> M2["main: v1.1.0"]
+```
+
+---
+
+## 10. Engineering Challenges & Solutions
+
+| Challenge | Root Cause | Concrete Solution |
+| :--- | :--- | :--- |
+| **Java vs. PostgreSQL UUID Ordering** | Java's `UUID.compareTo()` uses signed 64-bit `long` comparison, whereas PostgreSQL's `uuid < uuid` uses unsigned 128-bit ordering — causing occasional `CHECK (user_low_id < user_high_id)` failures on random UUIDs! | Caught immediately by our live PostgreSQL integration test and fixed in `ChatDao.getOrCreatePrivateChat` by comparing canonical lowercase strings (`userA.toString().compareTo(userB.toString()) < 0`), which matches PostgreSQL's unsigned byte ordering 100%. |
+| **Protocol Drift Between Client & Server** | Independent JSON schemas easily diverge in field names (`pwd` vs `password`) and command strings. | Unified both sides on `obliviongram-shared` with enum-typed `RequestType`, `EventType`, and `ProtocolCodec`. |
+| **Corrupted Concurrent Socket Frames** | Writing responses and broadcast events from different threads to one `BufferedWriter` interleaves JSON lines. | Added per-session `writeLock` synchronization in `ClientSession.send(...)`. |
+| **JavaFX Threading & Headless Testability** | Background socket threads cannot mutate JavaFX scene nodes directly, yet unit tests run without a JavaFX toolkit. | Built `ClientEventBus` to marshal via `Platform.runLater(...)` with a clean headless fallback for JUnit 5. |
+
+---
+
+## 11. Evaluation Rubric & Test Verification
+
+| SBU Evaluation Criterion | Weight | Verification in Obliviongram |
+| :--- | :---: | :--- |
+| **Functionality** | 50% | All 7 mandatory modules implemented & verified via live dual-client TCP + PostgreSQL integration tests (`ObliviongramServerIntegrationTest`). |
+| **Code Quality & OOP** | 15% | Abstract `Chat` hierarchy, polymorphic permissions, `equals`/`hashCode`/`toString`, 6 Design Patterns, clean 3-module layout. |
+| **JavaFX GUI** | 15% | Responsive 3-pane desktop UI with Dark/Light themes, media lightbox, voice recorder, stories, search, and role inspector. |
+| **Database Design & Integration** | 10% | 10 normalized PostgreSQL tables, HikariCP pool, 100% parameterized `PreparedStatement` DAOs, transactional pair deduplication. |
+| **Version Control & README** | 10% | Clean preserved feature branches merged to `Develop` and `main`, complete `README.md`, visual `REPORT.md`, and CI badge. |
+| **Bonus Features** | +20% | Multimedia (Images/GIFs/Voice/Video/Files), Edit/Delete, Replies/Forwarding/Reactions, Presence toggle, Stories, Roles, Contacts, Themes, Conceptual E2EE, Docker Compose & CI. |

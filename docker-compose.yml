@@ -1,20 +1,83 @@
+name: obliviongram
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: obliviongram-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: obliviongram
-      POSTGRES_USER: obliviongram
-      POSTGRES_PASSWORD: obliviongram_dev
+      POSTGRES_DB: ${POSTGRES_DB:-obliviongram}
+      POSTGRES_USER: ${OBLIVIONGRAM_DB_USER:-obliviongram}
+      POSTGRES_PASSWORD: ${OBLIVIONGRAM_DB_PASSWORD:-obliviongram_dev}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - obliviongram_pgdata:/var/lib/postgresql/data
+      - ./obliviongram-server/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - obliviongram-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U obliviongram -d obliviongram"]
+      test: ["CMD-SHELL", "pg_isready -U ${OBLIVIONGRAM_DB_USER:-obliviongram} -d ${POSTGRES_DB:-obliviongram}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 12
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: obliviongram-server:1.0.0
+    container_name: obliviongram-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      OBLIVIONGRAM_PORT: ${OBLIVIONGRAM_PORT:-9090}
+      OBLIVIONGRAM_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-obliviongram}
+      OBLIVIONGRAM_DB_USER: ${OBLIVIONGRAM_DB_USER:-obliviongram}
+      OBLIVIONGRAM_DB_PASSWORD: ${OBLIVIONGRAM_DB_PASSWORD:-obliviongram_dev}
+      OBLIVIONGRAM_STORAGE_DIR: /app/storage/media
+    ports:
+      - "${OBLIVIONGRAM_PORT:-9090}:9090"
+    volumes:
+      - obliviongram_media:/app/storage/media
+    networks:
+      - obliviongram-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional visual PostgreSQL admin UI: run `docker compose --profile tools up -d`
+  adminer:
+    image: adminer:4
+    container_name: obliviongram-adminer
+    profiles: ["tools"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    networks:
+      - obliviongram-net
+
+networks:
+  obliviongram-net:
+    driver: bridge
 
 volumes:
   obliviongram_pgdata:
+    name: obliviongram_pgdata
+  obliviongram_media:
+    name: obliviongram_media
