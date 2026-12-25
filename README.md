@@ -328,13 +328,61 @@ Every push and pull request runs automated **GitHub Actions CI** ([ci.yml](.gith
 
 ---
 
-## 🖼️ Demo & Visual Walkthrough
+## 🖼️ Visual Walkthrough & Live Screenshots
 
-| Screen | Highlights |
-| :--- | :--- |
-| **Authentication View** | Clean Dark/Light card, Sign In / Create Account toggle, live RegEx strong-password helper, collapsible server host/port settings. |
-| **3-Pane Workspace** | Top profile bar + theme toggle + `+` menu, 24h Stories strip, live global search, filter tabs, unread badges, and real-time chat bubbles. |
-| **Inspector & Moderation** | Collapsible right drawer displaying full peer profiles, group/channel avatars, member search/add, and right-click role management (`ADMIN`, `MODERATOR`, remove). |
+Every screenshot below was captured live from the running **Obliviongram JavaFX 21** desktop client connected to a real **PostgreSQL 16 + TCP NDJSON** server:
+
+### 1. Authentication & Strong-Password Registration
+> Faceless Void Arcana (Style 2) branding, instant Sign In / Create Account switch, live RegEx strong-password policy guidance, BCrypt server hashing, and collapsible server connection settings.
+
+<p align="center">
+  <img src="docs/screenshots/01-auth-screen.png" alt="Obliviongram Authentication Screen" width="92%"/>
+</p>
+
+---
+
+### 2. Private Chat (Cosmic Void Dark Theme) — Multimedia, Replies, Edits, Reactions & Read Receipts
+> 3-pane workspace featuring the **24-Hour Stories strip**, unread badges, inline **Photo preview**, **Voice Note (`WAV`)** player card, **PDF File** card, threaded **Reply quote**, `edited` indicator, **Emoji Reactions (`🔥`, `❤️`, `👍`)**, blue double-check **Read Receipts (`✓✓`)**, and the collapsible **Peer Profile Inspector**.
+
+<p align="center">
+  <img src="docs/screenshots/02-private-chat-dark.png" alt="Obliviongram Private Chat Dark Theme" width="92%"/>
+</p>
+
+---
+
+### 3. Group Chat, Message Forwarding & Role-Based Administration
+> Multi-member conversation with clickable sender links, **Forwarded Message** attribution, active **Reply composer banner**, custom group avatar, member add-by-username bar, and color-coded role badges (**`OWNER`**, **`ADMIN`**, **`MODERATOR`**, **`MEMBER`**).
+
+<p align="center">
+  <img src="docs/screenshots/03-group-chat-roles.png" alt="Obliviongram Group Chat and Roles Inspector" width="92%"/>
+</p>
+
+---
+
+### 4. Broadcast Channels — Polymorphic Read-Only Enforcement
+> Broadcast channel with inline media announcements, subscriber roster inspector, and the bottom **Read-Only Channel banner** enforced polymorphically via `Channel.canUserPost(userId, role)`.
+
+<p align="center">
+  <img src="docs/screenshots/04-channel-broadcast.png" alt="Obliviongram Broadcast Channel" width="92%"/>
+</p>
+
+---
+
+### 5. Light Theme (Void Daylight) & Live Global Search
+> Instant one-click switch to the crisp **Light Theme** alongside real-time **Global Search** discovering both registered users (`@username` / UUID) and public Groups & Channels ready to Join/Subscribe.
+
+<p align="center">
+  <img src="docs/screenshots/05-light-theme-search.png" alt="Obliviongram Light Theme and Global Search" width="92%"/>
+</p>
+
+---
+
+### 6. Contacts Management & 24-Hour Stories
+> Dedicated **Contacts** tab showing saved contacts with live online/last-seen presence indicators, paired with the interactive **Stories** bar and peer profile inspector.
+
+<p align="center">
+  <img src="docs/screenshots/06-contacts-and-stories.png" alt="Obliviongram Contacts and Stories" width="92%"/>
+</p>
 
 ---
 
@@ -346,6 +394,10 @@ Every push and pull request runs automated **GitHub Actions CI** ([ci.yml](.gith
 ---
 
 ## 📋 Changelog
+
+### `v1.2.0` — Cosmic Void UI Polish & Live Visual Walkthrough
+- Upgraded JavaFX UI to **Cosmic Void Night & Daylight** palettes with gradient outgoing bubbles, subtle elevation shadows, sleek custom scrollbars, color-coded role badges (`OWNER` / `ADMIN` / `MODERATOR`), rounded image previews, and embedded Faceless Void Arcana (Style 2) window & screen branding.
+- Captured and embedded 6 live end-to-end JavaFX screenshots in `docs/screenshots/` showcasing every mandatory and bonus feature.
 
 ### `v1.1.0` — Dockerization, CI & Visual Documentation
 - Added hardened multi-stage `Dockerfile` (Maven builder + non-root Alpine JRE 21 runtime + TCP `HEALTHCHECK`).
