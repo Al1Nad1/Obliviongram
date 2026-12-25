@@ -9,12 +9,16 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 
+import java.io.InputStream;
 import java.util.function.Consumer;
 
 /**
- * Login & Registration view with live RegEx strong-password feedback and configurable server address.
+ * Login & Registration view with Faceless Void Arcana branding, live RegEx strong-password feedback,
+ * and configurable server address.
  */
 public final class AuthView {
     private final AppSession session;
@@ -26,32 +30,54 @@ public final class AuthView {
         this.onAuthenticated = onAuthenticated;
     }
 
+    public AuthView(AppSession session, Consumer<User> onAuthenticated, boolean startInRegisterMode) {
+        this.session = session;
+        this.onAuthenticated = onAuthenticated;
+        this.registerMode = startInRegisterMode;
+    }
+
     public Parent build() {
         StackPane root = new StackPane();
         root.getStyleClass().add("auth-bg");
 
         VBox card = new VBox(12);
         card.getStyleClass().add("auth-card");
-        card.setMaxWidth(420);
+        card.setMaxWidth(440);
         card.setAlignment(Pos.CENTER_LEFT);
+
+        // Faceless Void Arcana Style 2 Emblem + Brand Header
+        VBox brandHeader = new VBox(6);
+        brandHeader.setAlignment(Pos.CENTER);
+        brandHeader.setMaxWidth(Double.MAX_VALUE);
+        try (InputStream is = getClass().getResourceAsStream("/images/logo.png")) {
+            if (is != null) {
+                ImageView emblem = new ImageView(new Image(is));
+                emblem.setFitWidth(92);
+                emblem.setFitHeight(92);
+                emblem.setPreserveRatio(true);
+                brandHeader.getChildren().add(emblem);
+            }
+        } catch (Exception ignored) {
+        }
 
         Label brand = new Label("Obliviongram");
         brand.getStyleClass().add("brand-title");
-        Label subtitle = new Label("Sign in to your account");
+        Label subtitle = new Label(registerMode ? "Create your Obliviongram account" : "Sign in to your account");
         subtitle.getStyleClass().add("brand-subtitle");
+        brandHeader.getChildren().addAll(brand, subtitle);
 
         TextField usernameField = new TextField();
         usernameField.setPromptText("Username (e.g. ali_nadi)");
 
         TextField displayNameField = new TextField();
         displayNameField.setPromptText("Display Name (e.g. Ali Nadi)");
-        displayNameField.setVisible(false);
-        displayNameField.setManaged(false);
+        displayNameField.setVisible(registerMode);
+        displayNameField.setManaged(registerMode);
 
         TextField bioField = new TextField();
         bioField.setPromptText("Bio (optional)");
-        bioField.setVisible(false);
-        bioField.setManaged(false);
+        bioField.setVisible(registerMode);
+        bioField.setManaged(registerMode);
 
         PasswordField passwordField = new PasswordField();
         passwordField.setPromptText("Password");
@@ -59,8 +85,8 @@ public final class AuthView {
         Label passwordHint = new Label(PasswordValidator.requirementsMessage());
         passwordHint.getStyleClass().add("subtitle-label");
         passwordHint.setWrapText(true);
-        passwordHint.setVisible(false);
-        passwordHint.setManaged(false);
+        passwordHint.setVisible(registerMode);
+        passwordHint.setManaged(registerMode);
 
         // Server connection settings (collapsible)
         TextField hostField = new TextField(session.host());
@@ -77,11 +103,11 @@ public final class AuthView {
         errorLabel.getStyleClass().add("error-label");
         errorLabel.setWrapText(true);
 
-        Button submitBtn = new Button("Sign In");
+        Button submitBtn = new Button(registerMode ? "Create Account" : "Sign In");
         submitBtn.getStyleClass().add("btn-primary");
         submitBtn.setMaxWidth(Double.MAX_VALUE);
 
-        Hyperlink toggleLink = new Hyperlink("Don't have an account? Create one");
+        Hyperlink toggleLink = new Hyperlink(registerMode ? "Already have an account? Sign in" : "Don't have an account? Create one");
         toggleLink.setOnAction(e -> {
             registerMode = !registerMode;
             displayNameField.setVisible(registerMode);
@@ -153,7 +179,7 @@ public final class AuthView {
         passwordField.setOnAction(e -> doSubmit.run());
 
         card.getChildren().addAll(
-                brand, subtitle,
+                brandHeader,
                 new Separator(),
                 usernameField, displayNameField, bioField, passwordField, passwordHint,
                 serverPane, errorLabel, submitBtn, toggleLink

@@ -1,17 +1,28 @@
-/* Obliviongram Light Theme (Telegram Day Palette) */
+/* Obliviongram Light Theme — Crisp Void Daylight Palette */
 .root {
-    -ob-bg-root: #E6EBEE;
+    -ob-bg-root: #EEF2F7;
+    -ob-auth-gradient: linear-gradient(to bottom right, #EEF2FF, #F5F3FF, #E0F2FE);
     -ob-bg-sidebar: #FFFFFF;
     -ob-bg-surface: #FFFFFF;
-    -ob-bg-chat: #DFE7EE;
-    -ob-bg-input: #F1F4F7;
-    -ob-bg-hover: #F2F5F8;
-    -ob-bg-selected: #419FD9;
-    -ob-border: #E2E6EA;
-    -ob-accent: #3390EC;
-    -ob-accent-hover: #237CD6;
-    -ob-text-primary: #1C2733;
-    -ob-text-muted: #707579;
+    -ob-bg-chat: linear-gradient(to bottom, #E8EEF6, #EFEAF8);
+    -ob-bg-input: #F3F5F9;
+    -ob-bg-hover: #F1F5FD;
+    -ob-bg-selected: linear-gradient(to right, #6D28D9, #2563EB);
+    -ob-selected-text: #FFFFFF;
+    -ob-border: #E2E8F0;
+    -ob-border-accent: rgba(109, 40, 217, 0.28);
+    -ob-accent: #6D28D9;
+    -ob-accent-hover: #5B21B6;
+    -ob-accent-gradient: linear-gradient(to right, #6D28D9, #2563EB);
+    -ob-accent-glow: rgba(109, 40, 217, 0.24);
+    -ob-story-ring: linear-gradient(to right, #9333EA, #0284C7);
+    -ob-role-bg: rgba(109, 40, 217, 0.12);
+    -ob-text-primary: #0F172A;
+    -ob-text-muted: #64748B;
     -ob-bubble-in: #FFFFFF;
-    -ob-bubble-out: #EEFFDE;
+    -ob-bubble-border: rgba(15, 23, 42, 0.08);
+    -ob-bubble-out: linear-gradient(to bottom right, #6D28D9, #3B82F6);
+    -ob-bubble-out-text: #FFFFFF;
+    -ob-bubble-out-meta: rgba(241, 245, 249, 0.86);
+    -ob-scrollbar: rgba(100, 116, 139, 0.28);
 }

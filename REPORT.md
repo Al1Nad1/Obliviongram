@@ -406,3 +406,15 @@ flowchart LR
 | **Database Design & Integration** | 10% | 10 normalized PostgreSQL tables, HikariCP pool, 100% parameterized `PreparedStatement` DAOs, transactional pair deduplication. |
 | **Version Control & README** | 10% | Clean preserved feature branches merged to `Develop` and `main`, complete `README.md`, visual `REPORT.md`, and CI badge. |
 | **Bonus Features** | +20% | Multimedia (Images/GIFs/Voice/Video/Files), Edit/Delete, Replies/Forwarding/Reactions, Presence toggle, Stories, Roles, Contacts, Themes, Conceptual E2EE, Docker Compose & CI. |
+
+---
+
+## 12. Visual UI Showcase
+
+| Private Chat & Multimedia (Dark) | Group Chat & Role Hierarchy |
+| :---: | :---: |
+| ![Private Chat](docs/screenshots/02-private-chat-dark.png) | ![Group Roles](docs/screenshots/03-group-chat-roles.png) |
+
+| Broadcast Channel (Read-Only) | Light Theme & Global Search |
+| :---: | :---: |
+| ![Channel](docs/screenshots/04-channel-broadcast.png) | ![Light Search](docs/screenshots/05-light-theme-search.png) |
